@@ -179,7 +179,7 @@ const M = process.argv[2], full = M === 'full-mock', dir = '/home/user/Demand-AI
     h = await g(() => App.nav('studio'));
     chk('FND-09, RES-05, CON-11 Knowledge Hub, grounded brief and offer assets in Content studio', /Knowledge Hub/.test(h) && /Grounded on the business profile/.test(h) && /Offers that can become assets/.test(h), 'Content studio');
     h = await g(() => App.nav('objectives'));
-    chk('WRK-09 Objectives screen: list, progress, last activity', /Last activity/.test(h) && /New objective/.test(h), 'Objectives');
+    chk('LRN-13 Objectives: the monthly targets by person, with progress, pace and focus', /October · this month/.test(h) && /November · next month/.test(h) && /Focus for the month/.test(h) && /Pace/.test(h), 'Objectives');
     h = await g(() => App.nav('analytics'));
     chk('LRN-03, LRN-05, RSP-03, LRN-11 per 100 vs the rest, meetings ledger, reply by signal, roll-up', /Prioritised accounts against the rest/.test(h) && /Qualified meeting ledger/.test(h) && /Reply rate by signal/.test(h) && /Campaign roll-up/.test(h), 'Analytics');
     await p.evaluate(() => App.nav(null)); await p.waitForTimeout(300); await p.evaluate(() => App.ask('What objections do we hear?')); await p.waitForTimeout(1800);
