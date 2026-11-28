@@ -1174,12 +1174,12 @@
       body = `<section class="bsec">${noLead(RENDER.objCatchupFull())}</section>${(c.notes || []).length ? `<section class="bsec"><div class="bsec-h">Your notes</div><div class="zl">${c.notes.map(n => `<div class="zr static"><div class="zr-m"><div class="zr-t" style="white-space:normal">${esc(noteTxt(n))}</div><div class="zr-d">${esc(noteAt(n))}</div></div>${mkHu('Note')}</div>`).join('')}</div></section>` : ''}`;
     } else {
       t = 'Today'; sb = `Tuesday 27 October · ${isMgr ? 'your team' : 'your accounts'}`;
-      body = `${attnChats().length ? `<section class="bsec"><div class="bsec-h">Picking up from your chats</div><div class="zcall-l">${callouts()}</div></section>` : ''}
-        <section class="bsec"><div class="bsec-h">Funnel</div>${funnelTile()}</section>
+      body = `<section class="bsec"><div class="bsec-h">Funnel</div>${funnelTile()}</section>
         <section class="bsec"><div class="bsec-h">Where ${isMgr ? 'the team stands' : 'you stand'}</div>${standingTile()}</section>
+        <section class="bsec" id="yourDay">${yourDay()}</section>
+        ${attnChats().length ? `<section class="bsec"><div class="bsec-h">Picking up from your chats</div><div class="zcall-l">${callouts()}</div></section>` : ''}
         ${todayExtra()}
         <section class="bsec"><div class="bsec-h">While you were away</div>${noLead(catchupTile())}</section>
-        <section class="bsec" id="yourDay">${yourDay()}</section>
         ${isMgr ? `<section class="bsec"><div class="bsec-h">Your team</div>${teamCard()}</section>` : ''}`;
     }
     $('main').innerHTML = `<div class="cv-h"><div class="cv-ht"><div class="cv-t">${t}</div><div class="cv-s">${sb}</div></div><div class="cv-a">${chatClosed ? `<button class="btn sm" onclick="App.chatOpen(true)">${ic('spark', 13)} Copilot</button>` : ''}</div></div><div class="cv-b" id="cv"><div class="board">${body}</div></div>`;
@@ -1948,27 +1948,34 @@
   const TGT = () => shared.tgt || null;
   const objF = { o: '', s: '', sort: 'progress' };
   const OBJX = [{ t: 'Rival contracts · week of 26 Oct', owner: 'sofia', done: 3, total: 6, last: 'Today 09:12', st: 'Open' }, { t: 'Re-open stalled Thai refiners', owner: 'marco', done: 1, total: 5, last: 'Mon 26 Oct', st: 'Open', behind: 1 }, { t: 'Book two turnaround meetings', owner: 'aisha', done: 2, total: 2, last: 'Fri 23 Oct', st: 'Done' }, { t: 'New exec hires in the Philippines', owner: 'kenji', done: 0, total: 4, last: 'Thu 22 Oct', st: 'Open', behind: 1 }, { t: 'Webinar follow-ups', owner: 'sofia', done: 5, total: 5, last: 'Wed 21 Oct', st: 'Done' }, { t: 'Out-of-office returns', owner: 'sofia', done: 0, total: 3, last: 'Mon 19 Oct', st: 'Dropped' }];
-  function objList() {
-    const own = S.chats.filter(c => c.obj).map(c => ({ id: c.id, t: c.title, owner: me.id, done: objDone(c).length, total: c.obj.total, last: c.when || 'Today', st: objDone(c).length >= c.obj.total ? 'Done' : 'Open', chat: 1 }));
-    return own.concat(OBJX.map((o, i) => Object.assign({ x: i }, o))).filter(o => isMgr || o.owner === me.id);
+  function objRows() {
+    const E = shared.objEdit || {};
+    const own = S.chats.filter(c => c.obj).map(c => ({ k: c.id, t: c.title, owner: me.id, done: objDone(c).length, total: c.obj.total, last: c.when || 'Today', chat: 1 }));
+    const L = own.concat(OBJX.map((o, i) => Object.assign({ k: 'x' + i }, o)), (shared.objAdd || []).map((o, i) => Object.assign({ k: 'a' + i }, o)));
+    return L.map(o => { const e = E[o.k] || {}, r = Object.assign({}, o, e); r.st = e.st || o.st || (r.done >= r.total ? 'Done' : 'Open'); return r; }).filter(o => isMgr || o.owner === me.id);
   }
   const objBar = o => `<div class="ob-bar"><i style="width:${Math.round(o.done / Math.max(1, o.total) * 100)}%"></i></div>`;
-  const objOpenJs = o => o.chat ? `App.openChat('${o.id}')` : `App.objOpen(${o.x})`;
+  const objOpenJs = o => o.chat ? `App.openChat('${o.k}')` : `App.objOpen('${o.k}')`;
   function objectivesCard() {
-    const L = objList().filter(o => o.st === 'Open');
+    const L = objRows().filter(o => o.st === 'Open');
     return `<section class="bsec"><div class="bsec-h">${isMgr ? 'Team objectives' : 'Your objectives'}<span class="sp"></span><button class="btn sm ghost" onclick="App.nav('objectives')">See all</button></div><div class="ob-l">${L.slice(0, 4).map(o => `<button class="ob-r" onclick="${objOpenJs(o)}"><span class="ob-t">${ic('flag', 13)} <b>${esc(o.t)}</b>${isMgr ? `<em>${esc(first(USERS[o.owner].name))}</em>` : ''}${o.behind ? '<span class="badge b-warn nodot">Behind</span>' : ''}</span>${objBar(o)}<span class="ob-n">${o.done} of ${o.total} accounts done</span></button>`).join('') || `<div class="sm muted">No open objectives. <button class="btn sm" onclick="App.objNew()">Set an objective</button></div>`}</div></section>`;
   }
+  const TGDEF = { sofia: [5, 'Rival contracts ending in Q1'], marco: [5, 'Re-open stalled Thai refiners'], aisha: [4, 'Turnaround season 2027'], kenji: [4, 'New exec hires in the Philippines'], pavan: [2, 'Executive meetings on the top five deals'] };
+  const tgtOf = id => { const T = TGT(), d = TGDEF[id] || [4, '']; return T && T.per && T.per[id] ? T.per[id] : { n: d[0], focus: d[1] }; };
+  const tgtIds = () => isMgr ? [me.id].concat(REPS) : [me.id];
   function tgtForm() {
-    const n = REPS.length, def = (TGT() || {}).n || 18, f = (TGT() || {}).focus || '';
-    return `<div class="tg-f"><label>Team meetings target<input id="tgN" type="number" min="1" value="${def}" oninput="App.tgtSplit()"></label><label class="grow">Focus (optional)<input id="tgF" placeholder="e.g. rival contracts ending in Q1" value="${esc(f)}"></label></div>
-      <div class="tg-s" id="tgS">${tgtSplitHtml(def)}</div><div class="tg-a"><span class="sm muted">Split equally by default; you can change it in Admin › Targets.</span><button class="btn sm pri" onclick="App.setTarget()">Save November's objective</button></div>`;
+    const ids = [me.id].concat(REPS), tot = ids.reduce((s, id) => s + (+tgtOf(id).n || 0), 0);
+    return `<table class="tbl tg-t"><thead><tr><th>Person</th><th style="width:130px">Meetings</th><th>Focus for the month</th></tr></thead><tbody>${ids.map(id => { const o = tgtOf(id), nm = USERS[id].name; return `<tr><td class="nm">${esc(nm)}${id === me.id ? ' <span class="muted sm">(you)</span>' : ''}</td><td><label class="sr" for="tgN-${id}">Meetings for ${esc(nm)}</label><input class="tg-in" id="tgN-${id}" type="number" min="0" value="${o.n}" oninput="App.tgtSplit()"></td><td><label class="sr" for="tgF-${id}">Focus for ${esc(nm)}</label><input class="tg-in wide" id="tgF-${id}" value="${esc(o.focus || '')}" placeholder="e.g. rival contracts ending in Q1"></td></tr>`; }).join('')}</tbody><tfoot><tr><td class="nm">Team total</td><td class="mono"><b id="tgTot">${tot}</b> meetings</td><td></td></tr></tfoot></table>
+      <div class="tg-a"><span class="sm muted">${TGT() ? `Saved by ${esc(TGT().by)}, ${esc(TGT().at)}. Change any number or focus and save again.` : 'Not saved yet: until you save, the tiles show counts only.'}</span><button class="btn sm pri" onclick="App.setTarget()">Save November's targets</button></div>`;
   }
-  const tgtSplitHtml = n => REPS.map((r, i) => `<span>${esc(first(USERS[r].name))} <b>${Math.floor(n / REPS.length) + (i < n % REPS.length ? 1 : 0)}</b></span>`).join('');
-  function targetCard(force) {
-    const T = TGT();
-    if (T && !force) return `<div class="tg-done">${ic('check', 13)} <b>November objective:</b> ${T.n} meetings · ${tgtSplitHtml(T.n).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()}${T.focus ? ' · focus: ' + esc(T.focus) : ''} <span class="sm muted">set by ${esc(T.by)}, ${esc(T.at)}</span>${isMgr ? ` <button class="btn sm ghost" onclick="App.tgtEdit()">Edit</button>` : ''}</div>`;
-    if (!isMgr) return '';
-    return `<div class="tg card"><div class="tg-h">${ic('flag', 15)}<div><b>Set November's objective</b><span class="sm muted">November starts Monday 2 Nov. Until it is set, the tiles show counts only.</span></div></div>${tgtForm()}</div>`;
+  const tgtSplitHtml = () => '';
+  function targetCard() {
+    if (TGT()) return tgtSummary();
+    return isMgr ? `<div class="tg card"><div class="tg-h">${ic('flag', 15)}<div><b>Set November's targets</b><span class="sm muted">For you and each rep, with a focus for each. Until they are set, the tiles show counts only.</span></div><span class="sp"></span><button class="btn sm pri" onclick="App.nav('objectives')">Set targets</button></div></div>` : '';
+  }
+  function tgtSummary() {
+    const T = TGT(), ids = tgtIds();
+    return `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Person</th><th>Meetings in November</th><th>Focus</th></tr></thead><tbody>${ids.map(id => { const o = tgtOf(id); return `<tr><td class="nm">${esc(USERS[id].name)}</td><td class="mono">${o.n}</td><td class="sm">${esc(o.focus || '–')}</td></tr>`; }).join('')}</tbody></table></div><div class="sm muted" style="margin-top:6px">Set by ${esc(T.by)}, ${esc(T.at)}${isMgr ? ` · <a href="#objectives" onclick="App.nav('objectives');return false">Edit in Objectives</a>` : ''}</div>`;
   }
   function campRec(c) {
     const st = campStats(c), n = campDeliv(c).out; if (!n) return null;
@@ -1990,16 +1997,23 @@
     return `<div class="qt card"><div class="qt-h"><b>Quota plan · Q4</b><span class="badge b-grey nodot">R3</span></div><div class="qt-g"><div><span>Pipeline</span><b>USD 3.1M</b></div><div><span>Quota</span><b>USD 4.0M</b></div><div><span>Coverage</span><b>0.8×</b></div><div><span>Gap</span><b class="neg">USD 0.9M</b></div></div><div class="sm muted">Plan: push Ironwood and Moonstone to proposal, open 12 Tier A accounts with a live signal. <a href="admin/controls.html?tab=targets" target="_blank">Open the quota plan</a></div></div>`;
   }
   function todayExtra() {
-    return `${objectivesCard()}${isMgr ? `${TGT() ? '' : `<section class="bsec">${targetCard()}</section>`}${ledgPending().length ? `<section class="bsec"><div class="bsec-h">Meetings to confirm</div>${meetConfirmCard()}</section>` : ''}${recsCard()}<section class="bsec"><div class="bsec-h">Quota</div>${quotaTile()}</section>` : ''}`;
+    return isMgr ? `${ledgPending().length ? `<section class="bsec"><div class="bsec-h">Meetings to confirm</div>${meetConfirmCard()}</section>` : ''}${recsCard()}` : '';
   }
   function renderObjectives() {
-    const cv = frame('Objectives', isMgr ? "The team's goals, each tracked in its own chat. See which are behind" : 'Your goals, each tracked in its own chat with its progress', `<button class="btn sm pri" onclick="App.objNew()">${ic('plus', 13)} New objective</button>`);
-    let L = objList().filter(o => (!objF.o || o.owner === objF.o) && (!objF.s || o.st === objF.s));
-    L = L.slice().sort((p, q) => objF.sort === 'last' ? 0 : q.done / q.total - p.done / p.total);
+    const cv = frame('Objectives', isMgr ? "Targets for you and the team, and everyone's goals. Edit any of them" : 'Your target and your goals, each tracked in its own chat', `<button class="btn sm pri" onclick="App.objNew()">New objective</button>`);
+    let L = objRows().filter(o => (!objF.o || o.owner === objF.o) && (!objF.s || o.st === objF.s));
+    L = L.slice().sort((p, q) => objF.sort === 'last' ? 0 : q.done / Math.max(1, q.total) - p.done / Math.max(1, p.total));
     const sel = (id, lab, opts, v, fn) => `<label class="sr" for="${id}">${lab}</label><select id="${id}" class="sel" onchange="App.objFilt('${fn}',this.value)">${opts.map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-    cv.innerHTML = `<div class="lib-bar">${isMgr ? sel('obO', 'Owner', [['', 'All reps']].concat(REPS.map(r => [r, USERS[r].name])).concat([[me.id, 'Me']]), objF.o, 'o') : ''}${sel('obS', 'Status', [['', 'Any status'], ['Open', 'Open'], ['Done', 'Done'], ['Dropped', 'Dropped']], objF.s, 's')}${sel('obT', 'Sort', [['progress', 'Sort by progress'], ['last', 'Sort by last activity']], objF.sort, 'sort')}<span class="sm muted">${L.length} objectives${isMgr ? ` · ${L.filter(o => o.behind).length} behind` : ''}</span></div>
-      ${S.objNew ? `<div class="card ob-new"><label class="sr" for="obIn">Goal</label><input id="obIn" placeholder="The goal in plain words, e.g. get our 10 red accounts to a next step this week"><button class="btn sm pri" onclick="App.objCreate()">Create</button><button class="btn sm ghost" onclick="App.objNew(0)">Cancel</button><span class="sm muted">A goal that can't be tied to accounts gets one clarifying question.</span></div>` : ''}
-      <div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Goal</th>${isMgr ? '<th>Owner</th>' : ''}<th>Accounts</th><th style="width:160px">Progress</th><th>Last activity</th><th>Status</th></tr></thead><tbody>${L.map(o => `<tr class="row-link" onclick="${objOpenJs(o)}"><td><div class="nm">${ic('flag', 12)} ${esc(o.t)}</div>${o.behind ? '<span class="badge b-warn nodot">Behind</span>' : ''}</td>${isMgr ? `<td class="sm">${esc(USERS[o.owner].name)}</td>` : ''}<td class="sm" style="white-space:nowrap">${o.done} done · ${o.total - o.done} open</td><td>${objBar(o)}</td><td class="sm">${esc(o.last)}</td><td><span class="badge ${o.st === 'Done' ? 'b-pos' : o.st === 'Dropped' ? 'b-grey' : 'b-sec'} nodot">${o.st}</span></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No objectives match.</td></tr>'}</tbody></table></div>
+    const people = [[me.id, isMgr ? 'Me' : me.name]].concat(isMgr ? REPS.map(r => [r, USERS[r].name]) : []);
+    const ownSel = (id, v) => `<label class="sr" for="${id}">Owner</label><select id="${id}" class="sel">${people.map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+    const canEd = o => isMgr || o.owner === me.id, ed = S.objEd;
+    const tg = isMgr ? `<div class="lbl" style="margin:0 0 8px">November targets · ${TGT() ? 'saved' : 'not set yet'}</div><div class="card tg" style="margin-bottom:18px">${tgtForm()}</div>`
+      : TGT() ? `<div class="lbl" style="margin:0 0 8px">Your November target</div>${tgtSummary()}<div style="height:18px"></div>` : `<div class="placeholder-note" style="margin:0 0 18px"><div>Your manager has not set November's target yet.</div></div>`;
+    const row = o => ed === o.k ? `<tr class="ob-ed"><td><label class="sr" for="obT-${o.k}">Goal</label><input class="tg-in wide" id="obT-${o.k}" value="${esc(o.t)}"></td>${isMgr ? `<td>${ownSel('obO-' + o.k, o.owner)}</td>` : ''}<td style="white-space:nowrap"><label class="sr" for="obD-${o.k}">Done</label><input class="tg-in sm" id="obD-${o.k}" type="number" min="0" value="${o.done}"> of <label class="sr" for="obN-${o.k}">Accounts</label><input class="tg-in sm" id="obN-${o.k}" type="number" min="1" value="${o.total}"></td><td colspan="2"></td><td><label class="sr" for="obS-${o.k}">Status</label><select id="obS-${o.k}" class="sel">${['Open', 'Done', 'Dropped'].map(s => `<option ${o.st === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td><td style="white-space:nowrap;text-align:right"><button class="btn sm pri" onclick="App.objSave('${o.k}')">Save</button> <button class="btn sm ghost" onclick="App.objEdit('')">Cancel</button></td></tr>`
+      : `<tr class="row-link" onclick="${objOpenJs(o)}"><td><div class="nm">${ic('flag', 12)} ${esc(o.t)}</div>${o.behind && o.st === 'Open' ? '<span class="badge b-warn nodot">Behind</span>' : ''}</td>${isMgr ? `<td class="sm">${esc(USERS[o.owner] ? USERS[o.owner].name : o.owner)}</td>` : ''}<td class="sm" style="white-space:nowrap">${o.done} done · ${Math.max(0, o.total - o.done)} open</td><td>${objBar(o)}</td><td class="sm">${esc(o.last)}</td><td><span class="badge ${o.st === 'Done' ? 'b-pos' : o.st === 'Dropped' ? 'b-grey' : 'b-sec'} nodot">${o.st}</span></td><td style="text-align:right" onclick="event.stopPropagation()">${canEd(o) ? `<button class="btn sm ghost" onclick="App.objEdit('${o.k}')">Edit</button>` : ''}</td></tr>`;
+    cv.innerHTML = `${tg}<div class="lbl" style="margin:0 0 8px">Goals</div><div class="lib-bar">${isMgr ? sel('obO', 'Owner', [['', 'Everyone']].concat(people), objF.o, 'o') : ''}${sel('obS', 'Status', [['', 'Any status'], ['Open', 'Open'], ['Done', 'Done'], ['Dropped', 'Dropped']], objF.s, 's')}${sel('obT', 'Sort', [['progress', 'Sort by progress'], ['last', 'Sort by last activity']], objF.sort, 'sort')}<span class="sm muted">${L.length} objectives${isMgr ? ` · ${L.filter(o => o.behind && o.st === 'Open').length} behind` : ''}</span></div>
+      ${S.objNew ? `<div class="card ob-new"><label class="sr" for="obIn">Goal</label><input id="obIn" placeholder="The goal in plain words, e.g. get our 10 red accounts to a next step this week">${isMgr ? `${ownSel('obOw', me.id)}<label class="sr" for="obNn">Accounts</label><input class="tg-in sm" id="obNn" type="number" min="1" value="5" title="Accounts">` : ''}<button class="btn sm pri" onclick="App.objCreate()">Create</button><button class="btn sm ghost" onclick="App.objNew(0)">Cancel</button><span class="sm muted">A goal that can't be tied to accounts gets one clarifying question.</span></div>` : ''}
+      <div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Goal</th>${isMgr ? '<th>Owner</th>' : ''}<th>Accounts</th><th style="width:150px">Progress</th><th>Last activity</th><th>Status</th><th></th></tr></thead><tbody>${L.map(row).join('') || '<tr><td colspan="7" class="empty">No objectives match.</td></tr>'}</tbody></table></div>
       <div class="sm muted" style="margin-top:8px">Opening an objective opens its chat: the accounts, who did what, notes and reminders.</div>`;
   }
   function inboxExtra(r, a) {
@@ -2032,7 +2046,7 @@
     const sq = seqOf(c), chs = [...new Set(sq.map(s => s.ch))], via = (S.sendVia || {})[c.id] || 'My mailbox', fu = (S.followOn || {})[c.id] !== 0;
     return `<div class="cpx">
       <div class="card cpx-c"><div class="cpx-h">Set-up answers</div><dl class="kv"><dt>Objective</dt><dd>${esc(c.obj || 'Book meetings')}</dd><dt>Channels</dt><dd>${esc(chs.join(' and '))}</dd><dt>Content</dt><dd>${(n => n === 1 ? '1 asset' : n + ' assets')(sq.filter(s => stepAsset(c, s)).length)} attached</dd><dt>Steps</dt><dd>${sq.length} over ${sq.length ? sq[sq.length - 1].day : 0} days</dd></dl></div>
-      <div class="card cpx-c"><div class="cpx-h">Send through <span class="badge b-grey nodot">R3</span></div><label class="sr" for="via-${c.id}">Send through</label><select id="via-${c.id}" class="sel" onchange="App.sendVia('${c.id}',this.value)">${['My mailbox', 'Outreach (connected)', 'Salesloft (not connected)'].map(x => `<option ${via === x ? 'selected' : ''} ${/not connected/.test(x) ? 'disabled' : ''}>${x}</option>`).join('')}</select><div class="sm muted" style="margin-top:6px">Next send window: <b>Tue 08:00–10:00</b> in each contact's time zone · daily cap 40 per rep · 3 days minimum spacing</div></div>
+      <div class="card cpx-c"><div class="cpx-h">Send through <span class="badge b-grey nodot">R3</span></div><label class="sr" for="via-${c.id}">Send through</label><select id="via-${c.id}" class="sel" onchange="App.sendVia('${c.id}',this.value)">${['My mailbox', 'Outreach (connected)', 'LinkedIn (connected)'].map(x => `<option ${via === x ? 'selected' : ''} ${/not connected/.test(x) ? 'disabled' : ''}>${x}</option>`).join('')}</select><div class="sm muted" style="margin-top:6px">Next send window: <b>Tue 08:00–10:00</b> in each contact's time zone · daily cap 40 per rep · 3 days minimum spacing</div></div>
       <div class="card cpx-c"><div class="cpx-h">Follow-up <span class="badge b-grey nodot">R3</span><span class="switch ${fu ? 'on' : ''}" style="margin-left:auto" title="${fu ? 'Turn off' : 'Turn on'}" onclick="App.followTog('${c.id}')"></span></div><div class="sm">${fu ? 'On · attempts used 1 of 3 · next re-engage only on a new signal, after a 21-day quiet period' : 'Off · accounts that do not reply return to nurture'}</div></div></div>`;
   }
   function stepResearch(c, s, i) {
@@ -2050,19 +2064,18 @@
   }
   function rollupCard() {
     const S1 = SEGMENTS.slice(0, 5).map(s => { const L = CAMPAIGNS.filter(c => c.seg === s.id), st = L.map(campStats).reduce((m, x) => ({ n: m.n + x.total, r: m.r + x.replies }), { n: 0, r: 0 }); return [s.name, L.length, st.n, st.r]; });
-    const O = objList().slice(0, 5);
+    const O = objRows().slice(0, 5);
     return `<div class="lbl" style="margin:20px 0 8px">Campaign roll-up</div><div class="ro-g"><div class="card ro-d"><div class="ro-dh">By micro-segment</div><table class="tbl"><thead><tr><th></th><th>Campaigns</th><th>Accounts</th><th>Replies</th></tr></thead><tbody>${S1.map(r => `<tr><td class="nm">${esc(r[0])}</td><td class="mono">${r[1]}</td><td class="mono">${r[2]}</td><td class="mono">${r[3]}</td></tr>`).join('')}</tbody></table></div><div class="card ro-d"><div class="ro-dh">By objective</div><table class="tbl"><thead><tr><th></th><th>Done</th><th>Open</th></tr></thead><tbody>${O.map(o => `<tr><td class="nm">${esc(o.t)}</td><td class="mono">${o.done}</td><td class="mono">${o.total - o.done}</td></tr>`).join('')}</tbody></table></div></div>`;
   }
   function targetsAn() {
-    const T = TGT();
-    if (!isMgr) return T ? `<div class="lbl" style="margin:20px 0 8px">Your target this month</div><div class="tg-done">${ic('flag', 13)} ${Math.floor(T.n / REPS.length) + (REPS.indexOf(me.id) < T.n % REPS.length ? 1 : 0)} meetings in November${T.focus ? ' · focus: ' + esc(T.focus) : ''}</div>` : '';
-    return `<div class="lbl" style="margin:20px 0 8px">Targets · the month's record</div>${shared.tgtEdit || !T ? `<div class="tg card">${tgtForm()}</div>` : targetCard()}<div class="sm muted" style="margin-top:6px">History: October 16 meetings (set by Daniel, 1 Oct) · September 16 (carried over)</div>`;
+    if (!TGT()) return isMgr ? `<div class="lbl" style="margin:20px 0 8px">Targets · November</div>${targetCard()}` : '';
+    return `<div class="lbl" style="margin:20px 0 8px">${isMgr ? 'Targets · November' : 'Your target this month'}</div>${tgtSummary()}`;
   }
   function respond29(t) {
     if (/objections? (do )?we hear|what objections|lost us deals|why (do|did) we lose|top objections/.test(t)) return { kind: 'text', html: `<p>From the lessons and objections store: 31 replies and 6 closed-lost notes this quarter.</p><table class="tbl"><thead><tr><th>Objection</th><th>Heard</th><th>Winning reply</th></tr></thead><tbody><tr><td>We already have a supplier</td><td class="mono">14</td><td class="sm">Side-by-side of lifecycle cost; 4 of 9 moved to a meeting</td></tr><tr><td>No budget until next year</td><td class="mono">9</td><td class="sm">Offer the pre-turnaround health check now, pricing later</td></tr><tr><td>The turnaround scope is locked</td><td class="mono">6</td><td class="sm">Phase the migration around the next outage window</td></tr></tbody></table><p class="sm muted">What lost us deals: price against an incumbent discount (3), no executive sponsor (2), timing (1). Sources: Inbox replies, CRM closed-lost reasons.</p>` };
     if (/(set|change|update).*(target|objective).*(month|november)|(month'?s|november'?s|monthly) (target|objective)/.test(t)) {
-      if (!isMgr) { const T = TGT(); return { kind: 'text', html: T ? `<p>Your November target is <b>${Math.floor(T.n / REPS.length) + (REPS.indexOf(me.id) < T.n % REPS.length ? 1 : 0)} meetings</b>${T.focus ? `, focus: ${esc(T.focus)}` : ''}.</p>` : '<p>Daniel has not set November\'s objective yet. Your tiles show counts until he does.</p>' }; }
-      return { kind: 'text', html: `<p>November starts Monday. What is the team's objective for the month? Set the meetings target; the split by rep is equal unless you change it.</p><div class="tg card">${tgtForm()}</div>` };
+      if (!isMgr) { const T = TGT(); return { kind: 'text', html: T ? `<p>Your November target is <b>${tgtOf(me.id).n} meetings</b>${tgtOf(me.id).focus ? `, focus: ${esc(tgtOf(me.id).focus)}` : ''}.</p>` : '<p>Daniel has not set November\'s objective yet. Your tiles show counts until he does.</p>' }; }
+      return { kind: 'text', html: `<p>November starts Monday. What is the team's objective for the month? Set the meetings target and the focus for you and each rep.</p><div class="tg card">${tgtForm()}</div>` };
     }
     if (/prep me|today'?s meetings|meeting brief/.test(t)) return { kind: 'text', html: `<p><span class="badge b-grey nodot">R3</span> Your one-page brief for today's meetings is ready: Eastgate Refining at 10:00 (Mei Tan, the comparison she opened twice) and Ironwood at 15:00.</p><button class="btn sm" onclick="App.toast('Brief downloaded as a PDF (mock)')">Download the PDF brief</button>` };
     if (/quota|how far am i from/.test(t)) return { kind: 'text', html: `<p><span class="badge b-grey nodot">R3</span> You are USD 0.9M short of the Q4 quota.</p>${quotaTile()}` };
@@ -2503,7 +2516,7 @@
       ${pass ? `<div style="margin-top:8px"><button class="btn sm pri" onclick="App.resolveEsc('backtest','Go-live approved. Logged with who and when.')">Approve go-live</button></div>` : ''}</div></div>
       <div class="card" style="margin-bottom:12px"><div class="card-b"><b>Weekly summary · Mon 26 Oct – Sun 1 Nov</b><div class="mcards" style="margin-top:10px">${[['Accounts scored', W.scored], ['Ready to send', W.ready], ['Approval cards', W.cards], ['Sent', W.sent], ['Replies', W.replies], ['Meetings', W.meetings]].map(x => `<div class="mcard"><div class="k">${x[0]}</div><div class="v">${x[1]}</div></div>`).join('')}</div></div></div>`;
   }
-  function renderApprovals() { renderApprovals0(); if (isMgr && !isLeader && apprTab === 'needs') { const d = document.querySelector('#cv .dtabs'); if (d) d.insertAdjacentHTML('afterend', `${TGT() ? '' : targetCard()}${meetConfirmCard()}${recsCard().replace('<section class="bsec">', '<section class="bsec apx">')}`); } }
+  function renderApprovals() { renderApprovals0(); if (isMgr && !isLeader && apprTab === 'needs') { const d = document.querySelector('#cv .dtabs'); if (d) d.insertAdjacentHTML('afterend', `${meetConfirmCard()}${recsCard().replace('<section class="bsec">', '<section class="bsec apx">')}`); } }
   function renderApprovals0() {
     const tabs = isMgr ? [['needs', isLeader ? 'Needs me' : 'Campaigns to confirm'], ['team', 'Team escalations'], ['done', 'Decided']] : [['todo', 'Needs you'], ['done', 'Decided']];
     const items = apprItems(apprTab), readyIds = [];
@@ -3395,14 +3408,18 @@
     khReindex(id) { const d = (S.kh || []).find(x => x.id === id); if (d) { d.st = 'Indexing'; renderAll(); setTimeout(() => { d.st = 'Indexed'; save(); renderAll(); toast(`${d.n} re-indexed`); }, 900); } },
     khRemove(id) { S.kh = (S.kh || []).filter(x => x.id !== id); save(); toast('Removed from the Knowledge Hub; drafts stop citing it'); renderAll(); },
     ledger(id, ok) { S.ledger = S.ledger || {}; S.ledger[id] = ok ? `Qualified · ${first(me.name)}, today` : `Not qualified · ${first(me.name)}, today`; save(); toast(ok ? 'Counted as a qualified meeting' : 'Not counted'); renderAll(); },
-    setTarget() { const n = +(($('tgN') || {}).value || 18), f = (($('tgF') || {}).value || '').trim(); shared.tgt = { n, focus: f, by: me.name, at: 'today' }; shared.tgtEdit = 0; saveShared(); toast(`November's objective saved: ${n} meetings, split equally`); renderAll(); },
-    tgtEdit() { shared.tgtEdit = 1; saveShared(); if (view() !== 'analytics') App.nav('analytics'); else renderAll(); },
-    tgtSplit() { const n = +(($('tgN') || {}).value || 0), s = $('tgS'); if (s) s.innerHTML = tgtSplitHtml(Math.max(0, n)); },
+    setTarget() { const per = {}; [me.id].concat(REPS).forEach(id => { const n = $('tgN-' + id), f = $('tgF-' + id); per[id] = { n: Math.max(0, +(n ? n.value : 0) || 0), focus: ((f ? f.value : '') || '').trim() }; }); shared.tgt = { per, by: me.name, at: 'today' }; saveShared(); toast(`November's targets saved: ${Object.values(per).reduce((s, x) => s + x.n, 0)} meetings across ${Object.keys(per).length} people`); renderAll(); },
+    tgtEdit() { App.nav('objectives'); },
+    tgtSplit() { const s = [me.id].concat(REPS).reduce((n, id) => n + (+(($('tgN-' + id) || {}).value || 0)), 0), o = $('tgTot'); if (o) o.textContent = s; },
     objFilt(k, v) { objF[k] = v; renderAll(); },
     objNew(on) { S.objNew = on !== 0; if (view() !== 'objectives') App.nav('objectives'); else renderAll(); setTimeout(() => { const i = $('obIn'); if (i) i.focus(); }, 40); },
-    objCreate() { const v = (($('obIn') || {}).value || '').trim(); if (!v) { toast('Describe the goal first'); return; } S.objNew = false; save(); App.nav(null); App.newChat(); setTimeout(() => ask(OBJ_RE.test(v) ? v : 'Objective: ' + v), 60); },
-    objOpen(i) { const o = OBJX[i], id = 'ox' + i; if (!S.chats.find(c => c.id === id)) { const ids = ACCOUNTS.filter(a => a.owner === o.owner).slice(0, o.total).map(a => a.id); S.chats.unshift({ id, title: o.t, when: o.last, obj: { total: o.total, ids, done: ids.slice(0, o.done) }, thread: [] }); save(); } App.openChat(id); },
-    sendVia(cid, v) { S.sendVia = S.sendVia || {}; S.sendVia[cid] = v; save(); toast(v === 'My mailbox' ? 'Sends from your own mailbox' : 'Steps send through Outreach; every send is captured back here'); },
+    objCreate() { const v = (($('obIn') || {}).value || '').trim(); if (!v) { toast('Describe the goal first'); return; } const ow = isMgr ? (($('obOw') || {}).value || me.id) : me.id; S.objNew = false; save();
+      if (ow !== me.id) { shared.objAdd = shared.objAdd || []; shared.objAdd.push({ t: v, owner: ow, done: 0, total: Math.max(1, +(($('obNn') || {}).value || 5)), last: 'Today', st: 'Open' }); saveShared(); toast(`Objective set for ${USERS[ow].name}`); renderAll(); return; }
+      App.nav(null); App.newChat(); setTimeout(() => ask(OBJ_RE.test(v) ? v : 'Objective: ' + v), 60); },
+    objEdit(k) { S.objEd = k; renderAll(); },
+    objSave(k) { const g = id => $(id + '-' + k), o = objRows().find(x => x.k === k); if (!o) return; const e = { t: (g('obT').value || o.t).trim(), done: Math.max(0, +g('obD').value || 0), total: Math.max(1, +g('obN').value || 1), st: g('obS').value }; if (isMgr && g('obO')) e.owner = g('obO').value; shared.objEdit = shared.objEdit || {}; shared.objEdit[k] = e; saveShared(); const c = S.chats.find(x => x.id === k); if (c) c.title = e.t; S.objEd = ''; save(); toast('Objective updated'); renderAll(); },
+    objOpen(k) { const o = objRows().find(x => x.k === k); if (!o) return; const id = 'o' + k; if (!S.chats.find(c => c.id === id)) { let ids = ACCOUNTS.filter(a => a.owner === o.owner).slice(0, o.total).map(a => a.id); if (!ids.length) ids = ACCOUNTS.slice(0, o.total).map(a => a.id); S.chats.unshift({ id, title: o.t, when: o.last, obj: { total: o.total, ids, done: ids.slice(0, o.done) }, thread: [] }); save(); } App.openChat(id); },
+    sendVia(cid, v) { S.sendVia = S.sendVia || {}; S.sendVia[cid] = v; save(); toast(v === 'My mailbox' ? 'Sends from your own mailbox' : /LinkedIn/.test(v) ? 'LinkedIn steps send through the connected LinkedIn tool; replies come back to the Inbox' : 'Steps send through Outreach; every send is captured back here'); },
     followTog(cid) { S.followOn = S.followOn || {}; S.followOn[cid] = S.followOn[cid] === 0 ? 1 : 0; save(); renderAll(); },
     watchAcc(id) { S.unwatch = S.unwatch || {}; S.unwatch[id] = !S.unwatch[id]; save(); toast(S.unwatch[id] ? 'Stopped watching this account' : 'Watching: status changes will appear on Today'); renderAll(); },
     ldTag(v) { ldTag = v; renderAll(); },

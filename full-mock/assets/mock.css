@@ -2266,3 +2266,7 @@ button.coh:hover{border-color:var(--brand-mid);box-shadow:0 0 0 3px var(--brand-
 .cpx .kv{grid-template-columns:76px 1fr;row-gap:4px}
 .mc b{display:inline-flex;align-items:center;gap:6px}
 .rc-r>.badge{min-width:68px;justify-content:center}
+.tg-h{align-items:center}.tg-h .sp{flex:1}
+.tg-t{margin-bottom:10px}.tg-t td{vertical-align:middle}
+.tg-in{height:32px;border:1px solid var(--border);border-radius:8px;padding:0 10px;font:inherit;font-size:13px;background:var(--surf);color:var(--i1);width:100px}.tg-in.wide{width:100%;min-width:200px}.tg-in.sm{width:64px}
+.ob-ed td{background:var(--s50)}
