@@ -2270,3 +2270,4 @@ button.coh:hover{border-color:var(--brand-mid);box-shadow:0 0 0 3px var(--brand-
 .tg-t{margin-bottom:10px}.tg-t td{vertical-align:middle}
 .tg-in{height:32px;border:1px solid var(--border);border-radius:8px;padding:0 10px;font:inherit;font-size:13px;background:var(--surf);color:var(--i1);width:100px}.tg-in.wide{width:100%;min-width:200px}.tg-in.sm{width:64px}
 .ob-ed td{background:var(--s50)}
+.rule-c summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:4px}.rule-c summary::before{content:"▸";color:var(--i3);margin-right:4px;transition:transform .15s}.rule-c[open] summary::before{transform:rotate(90deg)}.rule-c summary::-webkit-details-marker{display:none}.rule-b{margin-top:8px}

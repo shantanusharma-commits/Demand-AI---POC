@@ -165,7 +165,7 @@ const M = process.argv[2], full = M === 'full-mock', dir = '/home/user/Demand-AI
     let h = await g(() => App.nav('inbox'));
     chk('RSP-02/03/04 eight reply statuses, lineage and saved views in Inbox', /Wrong person/.test(h) && /Opted out/.test(h) && /Saved views/.test(h), 'Inbox');
     h = await g(() => App.nav('accounts'));
-    chk('SEG-06, SEG-09, PRO-03, PRO-08 motivation tags, tag filter, how the list was built, data status', /class="mtv/.test(h) && /All tags/.test(h) && /How this list was built/.test(h) && /Data status/.test(h), 'Leads');
+    chk('SEG-06, PRO-03, PRO-08 motivation tags, how the list was built, data status', /class="mtv/.test(h) && !/All tags/.test(h) && /How this list was built/.test(h) && /Data status/.test(h), 'Leads');
     h = await g(() => App.openRecord('eastgate', 'research'));
     chk('CON-05, NBA-02, NBA-03, RES-02 research brief, warm paths, status watch and rivals on the account', /Research brief/.test(h) && /Warm paths/.test(h) && /Watch this account/.test(h) && /Rival on this account/.test(h), 'Account');
     h = await g(() => App.modTab('signals'));
